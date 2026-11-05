@@ -18,4 +18,4 @@
 | [协议说明](PROTOCOL.md) | HTTP 接口、扩展通信、会话与标签归属；英文 |
 | [Agent 操作说明](../skills/browser-bridge/SKILL.md) | 宿主 Agent 使用浏览器工具的工作流程 |
 
-当前发布为 [v2.0.2](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.0.2)。安装包在 GitHub Releases 分发，源码与说明保存在本仓库。
+当前发布为 [v2.0.3](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.0.3)。安装包在 GitHub Releases 分发，源码与说明保存在本仓库。

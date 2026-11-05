@@ -40,7 +40,10 @@ foreach ($processId in @($listeners.OwningProcess | Sort-Object -Unique)) {
     if ($owner.CommandLine -match '^\s*(?:"[^"]+"|\S+)\s+(?:"(?<script>[^"]+)"|(?<script>\S+))(?:\s|$)') {
         try { $scriptPath = [IO.Path]::GetFullPath($Matches.script) } catch {}
     }
-    if ($owner.Name -notin @('node.exe', 'python.exe', 'pythonw.exe') -or -not $scriptPath -or $knownEntries -notcontains $scriptPath) {
+    $desktopExecutable = Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness\DeepSeek Harness.exe'
+    $knownRuntime = $owner.Name -in @('node.exe', 'python.exe', 'pythonw.exe') -or
+        ($owner.Name -eq 'DeepSeek Harness.exe' -and $owner.ExecutablePath -eq $desktopExecutable)
+    if (-not $knownRuntime -or -not $scriptPath -or $knownEntries -notcontains $scriptPath) {
         throw "Port $port belongs to an unrelated or unrecognized process (PID $processId, $($owner.Name)); it has not been stopped."
     }
     $processesToStop += $owner

@@ -32,6 +32,11 @@ export async function startBridge(options = {}) {
   const token = await readToken(settings);
   const daemonId = randomUUID();
   const browsers = new Map();
+  const connectionEvents = [];
+  function connectionEvent(event, code) {
+    connectionEvents.push({ at: new Date().toISOString(), event, ...(code === undefined ? {} : { code }) });
+    if (connectionEvents.length > 16) connectionEvents.shift();
+  }
   const sessions = new Map();
   const owners = new Map();
   const revocations = new Map();
@@ -51,6 +56,7 @@ export async function startBridge(options = {}) {
   function status() {
     return {
       protocol: PROTOCOL, version: VERSION, daemonId, port: settings.port, connected: browsers.size > 0,
+      connectionEvents: [...connectionEvents],
       browsers: [...browsers.values()].map(browser => ({ instanceId: browser.instanceId, browser: browser.browser, version: browser.version, connectedAt: browser.connectedAt })),
       sessions: [...sessions.values()].map(session => ({ sessionId: session.id, client: session.client, label: session.label, tabs: [...owners].filter(([, owner]) => owner === session.id).map(([tab]) => tab) })),
     };
@@ -253,15 +259,26 @@ export async function startBridge(options = {}) {
   });
   wss.on('connection', socket => {
     let browser;
-    const helloTimer = setTimeout(() => socket.close(1008, 'Authentication required'), options.helloTimeoutMs ?? 5000);
+    connectionEvent('socket_open');
+    const helloTimer = setTimeout(() => {
+      connectionEvent('handshake_rejected', 'HELLO_TIMEOUT');
+      socket.close(1008, 'HELLO_TIMEOUT');
+    }, options.helloTimeoutMs ?? 5000);
     socket.on('error', () => {});
     socket.on('message', bytes => {
       let message;
       try { message = JSON.parse(bytes.toString()); } catch { socket.close(1008, 'Invalid JSON'); return; }
       if (!isRecord(message)) { socket.close(1008, 'Invalid message'); return; }
       if (!browser) {
-        if (message.type !== 'hello' || message.protocol !== PROTOCOL || !equalToken(message.token, token) || !UUID.test(message.instanceId || '') || typeof message.browser !== 'string' || message.browser.length > 100 || typeof message.version !== 'string' || message.version.length > 40) { socket.close(1008, 'Authentication failed'); return; }
+        const rejection = message.type !== 'hello' ? 'HELLO_REQUIRED'
+          : message.protocol !== PROTOCOL ? 'PROTOCOL_MISMATCH'
+          : !equalToken(message.token, token) ? 'TOKEN_MISMATCH'
+          : !UUID.test(message.instanceId || '') ? 'INVALID_INSTANCE_ID'
+          : typeof message.browser !== 'string' || message.browser.length > 100 ? 'INVALID_BROWSER'
+          : typeof message.version !== 'string' || message.version.length > 40 ? 'INVALID_VERSION' : null;
+        if (rejection) { clearTimeout(helloTimer); connectionEvent('handshake_rejected', rejection); socket.close(1008, rejection); return; }
         clearTimeout(helloTimer);
+        connectionEvent('authenticated');
         const prior = browsers.get(message.instanceId);
         if (prior) { disconnectPending(prior.socket); prior.socket.close(1012, 'Connection replaced'); }
         browser = { instanceId: message.instanceId, browser: message.browser, version: message.version, connectedAt: new Date().toISOString(), socket };
@@ -285,7 +302,8 @@ export async function startBridge(options = {}) {
         revocations.set(tab, (revocations.get(tab) || 0) + 1);
       }
     });
-    socket.on('close', () => {
+    socket.on('close', code => {
+      connectionEvent('socket_closed', code);
       clearTimeout(helloTimer);
       disconnectPending(socket);
       if (browser && browsers.get(browser.instanceId)?.socket === socket) browsers.delete(browser.instanceId);

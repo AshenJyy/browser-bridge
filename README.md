@@ -4,14 +4,14 @@
 
 DSH 通过原生插件调用浏览器工具，Antigravity App 通过 MCP 调用；两端共用本地桥接服务和 Edge 扩展，可读取页面、截图、点击、输入和管理标签页。
 
-**中文** · [English](README.en.md) · [下载 v2.0.2](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.0.2) · [安装说明](docs/INSTALL.zh-CN.md) · [文档目录](docs/README.md) · [更新记录](CHANGELOG.md)
+**中文** · [English](README.en.md) · [下载 v2.0.3](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.0.3) · [安装说明](docs/INSTALL.zh-CN.md) · [文档目录](docs/README.md) · [更新记录](CHANGELOG.md)
 
 ## 下载与安装
 
 | 使用入口 | 下载 | 安装方式 |
 | --- | --- | --- |
-| DSH Desktop | [dsh-browser-bridge-2.0.2.tgz](https://github.com/AshenJyy/browser-bridge/releases/download/v2.0.2/dsh-browser-bridge-2.0.2.tgz) | 在 DSH 插件管理中添加本地包，再重启相关工作配置或服务 |
-| Antigravity App | [browser-bridge-antigravity-2.0.2.zip](https://github.com/AshenJyy/browser-bridge/releases/download/v2.0.2/browser-bridge-antigravity-2.0.2.zip) | 解压后运行 `scripts/Install-Antigravity.ps1`，再重启 App |
+| DSH Desktop | [dsh-browser-bridge-2.0.3.tgz](https://github.com/AshenJyy/browser-bridge/releases/download/v2.0.3/dsh-browser-bridge-2.0.3.tgz) | 在 DSH 插件管理中添加本地包，再重启相关工作配置或服务 |
+| Antigravity App | [browser-bridge-antigravity-2.0.3.zip](https://github.com/AshenJyy/browser-bridge/releases/download/v2.0.3/browser-bridge-antigravity-2.0.3.zip) | 解压后运行 `scripts/Install-Antigravity.ps1`，再重启 App |
 | Microsoft Edge | 上述 ZIP 内的 `browser-bridge/extension/`，或源码中的 [`extension/`](extension/) | 在 `edge://extensions` 开启开发者模式，加载解压缩的扩展 |
 
 仅使用 DSH 时，也可以从 ZIP 中提取 Edge 扩展，无需安装 Antigravity App 插件。
@@ -28,14 +28,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\BrowserBridge.ps1 
 
 | 组件 | 要求 |
 | --- | --- |
-| DSH Desktop | `>=0.2.1-rc.3 <=0.2.1`，允许 rc.3 及后续 `0.2.1-rc.*` 和 `0.2.1` 正式版，无需逐个登记 |
+| DSH Desktop | 0.2.1：rc.3 起至正式版；0.2.2：rc.1 起至正式版，允许后续 rc，无需逐个登记 |
 | Node.js | 22+；Windows 脚本优先使用 DSH 自带运行时 |
 | Microsoft Edge | 125+，使用已加载 Browser Bridge 扩展的浏览器配置 |
 | Antigravity | 支持插件的 Antigravity App |
 
 发布 ZIP 自带 JavaScript 运行文件，使用时无需安装 Python 或 npm 依赖。DSH 直接注册原生工具，无需 agy 或外部子代理。
 
-**发布状态：** v2.0.2 已构建和打包，未运行自动化测试、逐版本验证或双宿主端到端验收。声明的版本范围不等于每个版本都已经验证。
+**发布状态：** v2.0.3 已构建和打包，未运行自动化测试、逐版本验证或双宿主端到端验收。声明的版本范围不等于每个版本都已经验证。
 
 ## 可以做什么
 
