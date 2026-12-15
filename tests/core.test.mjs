@@ -1,3 +1,4 @@
+import { get } from 'node:http';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
@@ -58,7 +59,11 @@ test('HTTP boundary authenticates control, rejects browser origins and hostile H
   assert.deepEqual(Object.keys(await health.json()).sort(), ['ok', 'protocol', 'version']);
   assert.equal((await fetch(`${bridge.settings.baseUrl}/v1/status`)).status, 401);
   assert.equal((await fetch(`${bridge.settings.baseUrl}/v1/status`, { headers: { Authorization: `Bearer ${token}`, Origin: 'https://example.com' } })).status, 403);
-  assert.equal((await fetch(`${bridge.settings.baseUrl}/health`, { headers: { Host: 'evil.example' } })).status, 403);
+  // Node fetch may replace a custom Host with the URL authority.
+  const request = get(`${bridge.settings.baseUrl}/health`, { headers: { Host: 'evil.example' } });
+  const [response] = await once(request, 'response');
+  response.resume();
+  assert.equal(response.statusCode, 403);
   const authenticated = await fetch(`${bridge.settings.baseUrl}/v1/status`, { headers: { Authorization: `Bearer ${token}` } });
   const body = await authenticated.text();
   assert.equal(authenticated.status, 200);

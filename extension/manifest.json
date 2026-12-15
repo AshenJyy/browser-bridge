@@ -1,10 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Browser Bridge",
-  "version": "2.0.3",
+  "version": "2.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2+NlQWFdwfgeKNWBw+rsGCnu13gbBTGiuuwE1cr/8iBZuklRvmsVusR4SVQTRjUdek8jX3NaM4vPKIyjpWVOUwNxaIyBrkJ3Ej1tO7ECbgE0cWxiMKx+LEMAxHcsveSYZfdH/+QYf2ELIij1X8Q+v/Sq9fjT3v8+vE8DDeHYLkvZQ7EiMVTDLtijcSoxsASXTlRg4h4iXEhn+U6ZYywiWWXJXTN5ad4NUlpKi2NzJeJ9hEhTzJMJhCmFOhdks87RjiWxc7iLoUlIiDstkHgzKl2vJlj9O+uBff9AO7Uc/c6+ctsbrAdhByk9Is1aCerW4kSjOR02jYMuFqCwdewcgQIDAQAB",
   "minimum_chrome_version": "125",
   "description": "Connect DSH and Antigravity to your existing Microsoft Edge tabs through an authenticated local bridge.",
   "permissions": [
+    "nativeMessaging",
     "tabGroups",
     "debugger",
     "tabs",

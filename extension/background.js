@@ -1,9 +1,9 @@
 import { BridgeError, fail, validateConfig, allowedURL, downloadFilename, keyDefinition, tabMetadata, groupLabel, boundedNumber, commandError, SerialQueue } from './bridge-utils.mjs';
 import { domOperation } from './dom.js';
 
-const VERSION = '2.0.0', WORLD = 'BrowserBridge-v2';
+const VERSION = chrome.runtime.getManifest().version, WORLD = 'BrowserBridge-v2';
 let config = { port: 9224, token: '', enabled: true }, instanceId, daemonId, socket;
-let connected = false, initialized = false, statusMessage = 'Paste a pairing token to connect.';
+let connected = false, initialized = false, statusMessage = '正在查找本机组件…';
 let reconnectTimer, heartbeatTimer, reconnectAttempt = 0;
 const attached = new Set(), intentionalDetach = new Set();
 const owners = new Map(), downloads = new Map(), childSessions = new Map(), refs = new Map(), dialogs = new Map(), contexts = new Map(), controllers = new Map();
@@ -11,11 +11,30 @@ const eventOutbox = new Map();
 const queue = new SerialQueue(), initQueue = new SerialQueue();
 const cdp = (tabId, method, params = {}, sessionId) => chrome.debugger.sendCommand({ tabId, ...(sessionId ? { sessionId } : {}) }, method, params);
 const send = message => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); };
+let problem = '', automatic = true, nextLookup = 0;
+const nativeHost = 'com.ashenjyy.browser_bridge';
+const popups = new Set();
+function popupState() {
+  return {
+    connected, instanceId, port: config.port, enabled: config.enabled, paired: !!config.token,
+    automatic, problem, status: statusMessage,
+    tabs: [...owners].map(([tabId, { client, sessionId }]) => ({ tabId, client, sessionId }))
+  };
+}
+function notifyPopups() {
+  for (const port of popups) {
+    try { port.postMessage(popupState()); } catch { popups.delete(port); }
+  }
+}
 const badge = () => {
-  chrome.action.setBadgeText({ text: connected ? 'ON' : config.enabled && config.token ? '…' : 'OFF' });
+  notifyPopups();
+  chrome.action.setBadgeText({ text: connected ? 'ON' : problem ? '!' : config.enabled && config.token ? '…' : 'OFF' });
   chrome.action.setBadgeBackgroundColor({ color: connected ? '#15803d' : '#64748b' });
 };
-const saveSession = () => chrome.storage.session.set({ owners: [...owners], downloads: [...downloads], daemonId: daemonId || null, eventOutbox: [...eventOutbox] });
+function saveSession() {
+  if (initialized) notifyPopups();
+  return chrome.storage.session.set({ owners: [...owners], downloads: [...downloads], daemonId: daemonId || null, eventOutbox: [...eventOutbox] });
+}
 function publishEvent(event) {
   if (connected && socket?.readyState === WebSocket.OPEN) send(event);
   else { eventOutbox.set(event.tabId, event); void saveSession(); }
@@ -34,6 +53,7 @@ async function initialize() {
     if (initialized) return;
     const stored = await chrome.storage.local.get(['config', 'instanceId']);
     config = validateConfig(stored.config);
+    automatic = !config.token;
     instanceId = stored.instanceId || crypto.randomUUID();
     await chrome.storage.local.set({ instanceId });
     const state = await chrome.storage.session.get(['owners', 'downloads', 'daemonId', 'eventOutbox']);
@@ -62,26 +82,46 @@ async function initialize() {
 
 function scheduleReconnect() {
   clearTimeout(reconnectTimer);
-  if (!config.enabled || !config.token) return;
+  if (problem || !config.enabled) return;
   reconnectTimer = setTimeout(() => connect().catch(connectionError), Math.min(30000, 1000 * 2 ** Math.min(reconnectAttempt++, 5)));
 }
-function connectionError(error) { statusMessage = error?.message || 'Connection failed.'; connected = false; badge(); scheduleReconnect(); }
+function connectionError(error) { statusMessage = error?.message || '连接失败，请检查本地服务。'; connected = false; badge(); scheduleReconnect(); }
 async function connect() {
   await initialize();
-  if (!config.enabled || !config.token || socket?.readyState === WebSocket.OPEN || socket?.readyState === WebSocket.CONNECTING) return;
+  return initQueue.run('connection', openConnection);
+}
+
+async function openConnection() {
+  if (problem || !config.enabled || socket) return;
+  if (automatic && Date.now() >= nextLookup) {
+    // Only the registered host supplies credentials. Never persist them in extension storage.
+    nextLookup = Date.now() + 30000;
+    const result = await chrome.runtime.sendNativeMessage?.(nativeHost, { type: 'pair' }).catch(() => null);
+    if (!result?.ok || typeof result.token !== 'string' || !/^[a-f0-9]{64}$/.test(result.token)
+        || !Number.isInteger(result.port) || result.port < 1024 || result.port > 65535) {
+      config.token = '';
+      statusMessage = '请启动新版 DSH 插件或安装 Antigravity 插件，扩展会自动重试。';
+      badge();
+      return;
+    }
+    config = validateConfig({ port: result.port, token: result.token });
+  }
+  if (!config.token) return;
+  clearTimeout(reconnectTimer);
   const current = new WebSocket(`ws://127.0.0.1:${config.port}/extension`);
   socket = current;
-  statusMessage = 'Connecting to the local bridge…';
+  statusMessage = '正在连接本地服务…';
   badge();
   const handshakeTimer = setTimeout(() => { if (!connected && socket === current) current.close(1000, 'Handshake timeout'); }, 6000);
-  current.onopen = () => current.send(JSON.stringify({ type: 'hello', protocol: 2, token: config.token, instanceId, browser: navigator.userAgent.includes('Edg/') ? 'Microsoft Edge' : 'Google Chrome', version: VERSION }));
+  current.onopen = () => socket === current && current.send(JSON.stringify({ type: 'hello', protocol: 2, token: config.token, instanceId, browser: navigator.userAgent.includes('Edg/') ? 'Microsoft Edge' : 'Google Chrome', version: VERSION }));
   current.onmessage = event => {
     let message;
     try { message = JSON.parse(event.data); } catch { current.close(1002, 'Invalid JSON'); return; }
     if (socket !== current) return;
     if (message.type === 'welcome') {
-      void initQueue.run('welcome', async () => {
-        if (message.protocol !== 2 || !message.daemonId) { statusMessage = 'Incompatible bridge protocol. Update both plugin and extension.'; current.close(); return; }
+      void initQueue.run('connection', async () => {
+        if (socket !== current || current.readyState !== WebSocket.OPEN) return;
+        if (message.protocol !== 2 || !message.daemonId) { current.close(4002, 'PROTOCOL_MISMATCH'); return; }
         if (daemonId !== message.daemonId) {
           for (const id of [...owners.keys()]) await releaseTab(id).catch(() => {});
           downloads.clear(); daemonId = message.daemonId; await saveSession();
@@ -90,11 +130,12 @@ async function connect() {
         connected = true; reconnectAttempt = 0;
         for (const event of eventOutbox.values()) send(event);
         eventOutbox.clear(); await saveSession();
-        statusMessage = 'Connected. Only explicitly claimed tabs can be controlled.';
+        if (socket !== current || current.readyState !== WebSocket.OPEN) return;
+        statusMessage = '仅允许控制已接管的标签页，暂停不会关闭网页。';
         clearTimeout(handshakeTimer); clearInterval(heartbeatTimer);
         heartbeatTimer = setInterval(() => send({ type: 'ping' }), 20000);
         badge();
-      }).catch(connectionError);
+      }).catch(() => current.close());
     } else if (message.type === 'ping') current.send(JSON.stringify({ type: 'pong' }));
     else if (message.type === 'cancel') controllers.get(message.id)?.abort();
     else if (message.type === 'command') void executeMessage(current, message);
@@ -104,17 +145,31 @@ async function connect() {
     if (socket !== current) return;
     connected = false; clearInterval(heartbeatTimer);
     for (const controller of controllers.values()) controller.abort();
-    statusMessage = event.code === 1008 ? 'Pairing rejected. Check the token and port.' : 'Bridge disconnected. Reconnecting automatically…';
+    socket = null;
+    if (event.reason === 'TOKEN_MISMATCH') {
+      if (automatic) {
+        config.token = '';
+        nextLookup = 0;
+        statusMessage = '本机配对信息已变更，正在重新同步…';
+      } else {
+        problem = 'token';
+        statusMessage = '手动令牌不匹配，请切换到自动配对或更新令牌。';
+      }
+    } else if (event.reason === 'PROTOCOL_MISMATCH') {
+      problem = 'protocol';
+      statusMessage = '协议不兼容，请同时更新插件和扩展。';
+    } else {
+      statusMessage = '正在自动重连，请确认本地服务已启动。';
+    }
     badge(); scheduleReconnect();
   };
-  current.onerror = () => { statusMessage = 'Local bridge unavailable. Start Browser Bridge or check its port.'; };
 }
 
 async function executeMessage(current, message) {
   const controller = new AbortController();
   controllers.set(message.id, controller);
   try {
-    await initQueue.run('welcome', async () => {});
+    await initQueue.run('connection', async () => {});
     const result = await queue.run(message.tabId ?? 'global', async () => {
       assertActive(controller.signal);
       if (socket !== current || !connected) fail('DISCONNECTED', 'Connection changed before the operation started.');
@@ -418,24 +473,63 @@ chrome.tabs.onRemoved.addListener(tabId => {
   owners.delete(tabId); attached.delete(tabId); refs.delete(tabId); childSessions.delete(tabId); contexts.delete(tabId); dialogs.delete(tabId); void saveSession();
   publishEvent({ type: 'event', event: 'tab_closed', tabId });
 });
+function isPopup(sender) {
+  return sender?.id === chrome.runtime.id && sender.url === chrome.runtime.getURL('popup.html');
+}
+chrome.runtime.onConnect.addListener(port => {
+  if (port.name !== 'popup' || !isPopup(port.sender)) return;
+  popups.add(port);
+  port.onDisconnect.addListener(() => popups.delete(port));
+  void initialize().then(() => {
+    notifyPopups();
+    if (!connected && !socket && config.enabled && automatic) {
+      nextLookup = 0;
+      void connect().catch(connectionError);
+    }
+  }).catch(() => port.disconnect());
+});
+
+async function changeConnection(request) {
+  const pause = request.type === 'release_all';
+  const auto = request.type === 'auto' || (request.type !== 'configure' && automatic);
+  const next = request.type === 'configure'
+    ? validateConfig({ port: request.port, token: request.token || (automatic ? '' : config.token) })
+    : { ...config, enabled: !pause };
+  if (!pause && !auto && !next.token) fail('INVALID_ARGUMENT', '请先粘贴配对令牌。');
+  if (auto !== automatic || next.port !== config.port || next.token !== config.token || next.enabled !== config.enabled) {
+    await chrome.storage.local.set({ config: auto ? { enabled: next.enabled } : next });
+    for (const controller of controllers.values()) controller.abort();
+    for (const id of [...owners.keys()]) {
+      await releaseTab(id);
+      publishEvent({ type: 'event', event: 'detached', tabId: id, reason: pause ? 'user_released' : 'user_reconfigured' });
+    }
+    automatic = auto;
+    config = auto ? { ...next, token: '' } : next;
+    connected = false;
+    clearTimeout(reconnectTimer);
+    clearInterval(heartbeatTimer);
+    socket?.close();
+    socket = null;
+  }
+  problem = '';
+  reconnectAttempt = 0;
+  if (pause) {
+    statusMessage = '已释放所有标签页，网页仍保持打开。';
+    badge();
+    return { released: true };
+  }
+  nextLookup = 0;
+  await openConnection();
+  return { saved: true };
+}
+
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
-  if (sender.id !== chrome.runtime.id || sender.tab) return false;
+  if (!isPopup(sender)) return false;
   void (async () => {
     await initialize();
-    if (request.type === 'status') return { connected, instanceId, port: config.port, enabled: config.enabled, paired: !!config.token, status: statusMessage, tabs: [...owners].map(([tabId, owner]) => ({ tabId, ...owner })), dialogs: [...dialogs].map(([tabId, dialog]) => ({ tabId, ...dialog })) };
-    if (request.type === 'configure') {
-      const next = validateConfig({ port: request.port, token: request.token || config.token, enabled: true });
-      if (!next.token) fail('INVALID_ARGUMENT', 'Paste the pairing token first.');
-      for (const controller of controllers.values()) controller.abort();
-      for (const id of [...owners.keys()]) { await releaseTab(id); publishEvent({ type: 'event', event: 'detached', tabId: id, reason: 'user_reconfigured' }); }
-      config = next; await chrome.storage.local.set({ config }); connected = false; socket?.close(); socket = null; await connect(); return { saved: true };
-    }
-    if (request.type === 'release_all') {
-      for (const controller of controllers.values()) controller.abort();
-      for (const id of [...owners.keys()]) { await releaseTab(id); publishEvent({ type: 'event', event: 'detached', tabId: id, reason: 'user_released' }); }
-      config.enabled = false; await chrome.storage.local.set({ config }); connected = false;
-      clearTimeout(reconnectTimer); clearInterval(heartbeatTimer); socket?.close(); socket = null;
-      statusMessage = 'Paused. All tabs have been released.'; badge(); return { released: true };
+    if (request.type === 'status') return popupState();
+    if (['configure', 'auto', 'resume', 'release_all'].includes(request.type)) {
+      return initQueue.run('connection', () => changeConnection(request));
     }
     fail('UNKNOWN_ACTION', 'Unknown popup request.');
   })().then(result => respond({ ok: true, result }), error => respond({ ok: false, error: commandError(error) }));

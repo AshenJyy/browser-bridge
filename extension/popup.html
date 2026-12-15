@@ -5,63 +5,100 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Browser Bridge</title>
   <style>
-    :root { color-scheme: light dark; font: 13px/1.55 system-ui, sans-serif; }
-    body { margin: 0; width: 340px; color: #172033; background: #f7f9fc; }
-    main { padding: 22px; }
-    h1 { margin: 0; font-size: 22px; letter-spacing: -.5px; }
-    p { margin: 6px 0 16px; }
-    .muted { color: #64748b; font-size: 12px; }
-    .status { border: 1px solid #d9e1ec; border-radius: 10px; padding: 12px; background: #fff; margin-bottom: 18px; overflow-wrap: anywhere; }
-    .status strong { display: block; color: #475569; margin-bottom: 5px; }
-    .status.online strong { color: #15803d; }
-    .status p { margin: 0; }
-    label { display: block; font-weight: 600; margin: 12px 0 5px; }
-    input, button { box-sizing: border-box; width: 100%; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; padding: 9px 10px; }
-    input { background: #fff; color: #172033; }
-    button { cursor: pointer; margin-top: 12px; background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
-    button.secondary { background: #fff; border-color: #cbd5e1; color: #334155; }
-    button:disabled { opacity: .55; cursor: wait; }
-    #message { color: #b91c1c; margin-top: 12px; overflow-wrap: anywhere; }
-    #sessionList { padding-left: 18px; max-height: 135px; overflow: auto; }
-    details { margin-top: 16px; }
-    code { font: 11px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
-    @media (prefers-color-scheme: dark) {
-      body { background: #111827; color: #e2e8f0; }
-      .status, input, button.secondary { background: #1e293b; color: #e2e8f0; border-color: #475569; }
-      .muted { color: #94a3b8; }
-      .status strong { color: #cbd5e1; }
-      .status.online strong { color: #4ade80; }
-      #message { color: #fca5a5; }
+    :root {
+      color-scheme: light dark;
+      --bg: #fff; --ink: #1b2039; --muted: #616881; --line: #e3e6f0;
+      --accent: #5146ce; --tint: #efefff; --green: #08775b; --error: #bb3449;
+      font: 13px/1.55 system-ui, sans-serif;
     }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161724; --ink: #f1f2ff; --muted: #b2b6ce; --line: #353750;
+        --accent: #bab4ff; --tint: #272745; --green: #6be5bd; --error: #ff96a6;
+      }
+    }
+    body { margin: 0; width: 344px; color: var(--ink); background: var(--bg); }
+    main { padding: 18px; }
+    header, summary { display: flex; align-items: center; gap: 9px; }
+    h1 { margin: 0; font-size: 17px; letter-spacing: -.45px; }
+    small, p, code { color: var(--muted); font-size: 12px; }
+    small { margin-left: auto; }
+    p { margin: 6px 0 0; }
+    section { position: relative; overflow: hidden; margin: 16px 0 4px; padding: 15px 16px; border-radius: 14px; background: var(--tint); }
+    svg { position: absolute; right: 0; bottom: 0; color: var(--accent); }
+    strong { display: flex; align-items: center; gap: 9px; font-size: 17px; }
+    strong::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--accent)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--dot, var(--accent)) 14%, transparent); }
+    .online { --dot: var(--green); }
+    .paused { --dot: var(--muted); }
+    code { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+    #description { margin: 9px 2px 13px; }
+    details { border-top: 1px solid var(--line); }
+    summary { cursor: pointer; padding: 12px 2px; font-weight: 600; }
+    summary::after { content: ""; margin: 0 4px 3px auto; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+    details[open] summary::after { transform: rotate(225deg); margin-bottom: -3px; }
+    #count { background: var(--tint); color: var(--accent); padding: 0 7px; border-radius: 6px; }
+    ul { margin: 0 0 12px; padding: 0 2px; list-style: none; max-height: 115px; overflow: auto; color: var(--muted); overflow-wrap: anywhere; }
+    li + li { margin-top: 6px; }
+    label { display: block; font-weight: 500; }
+    input, button { box-sizing: border-box; width: 100%; border: 1px solid var(--line); border-radius: 9px; font: inherit; padding: 9px 11px; }
+    input { margin: 5px 0 10px; color: inherit; background: var(--bg); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button { cursor: pointer; margin-top: 10px; background: #564bd8; border-color: transparent; color: white; font-weight: 600; }
+    button.secondary { background: var(--tint); color: var(--accent); }
+    button:hover { filter: brightness(.94); }
+    button:disabled { opacity: .6; cursor: wait; }
+    #message:not(:empty) { color: var(--error); margin-top: 10px; overflow-wrap: anywhere; }
+    #token { margin-bottom: 0; }
+    #advanced { margin-top: 8px; border: none; }
+    #advanced summary { padding: 6px 0; font-size: 12px; color: var(--muted); }
+    #advanced[open] summary { margin-bottom: 6px; }
+    #identity { margin: 0 0 4px; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Browser Bridge</h1>
-    <p class="muted">DSH · Antigravity · Microsoft Edge</p>
-    <section id="statusBox" class="status" aria-live="polite">
+    <header>
+      <img src="icon48.png" width="26" height="26" alt="">
+      <h1>Browser Bridge</h1>
+      <small id="version"></small>
+    </header>
+    <section id="statusBox" aria-live="polite">
       <strong id="state">正在读取状态…</strong>
-      <p id="description" class="muted"></p>
+      <code id="address"></code>
+      <svg aria-hidden="true" width="128" height="82" viewBox="0 0 128 82" fill="none" stroke="currentColor">
+        <path d="M0 82Q65 72 128 40V82" fill="currentColor" opacity=".08" stroke="none"/>
+        <g opacity=".35">
+          <path d="M2 71Q31 66 45 33Q76 82 97 10Q111 36 132 39" stroke-width="1.6"/>
+          <path d="M18 64v6m10-13v12m9-22v21m17-24v21m10-14v12m11-13v11m11-24v22m21-34v29m11-20v17"/>
+          <path d="M45 81V31m52 52V8M1 72Q78 65 132 47" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <circle cx="45" cy="32" r="3" fill="currentColor"/>
+        <circle cx="97" cy="9" r="3" fill="currentColor"/>
+      </svg>
     </section>
-    <form id="pairForm">
-      <label for="port">本地服务端口</label>
-      <input id="port" type="number" min="1024" max="65535" value="9224" required>
-      <label for="token">配对令牌</label>
-      <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴本地 bridge 提供的令牌">
-      <p id="pairHint" class="muted">令牌保存在当前浏览器 profile 中，不会显示在状态信息里。</p>
-      <button id="connect" type="submit">保存并连接</button>
-    </form>
-    <button id="release" class="secondary" type="button">暂停连接并释放全部标签页</button>
-    <div id="message" role="alert"></div>
-    <details>
-      <summary id="sessionCount">受控标签页：0</summary>
+    <p id="description"></p>
+    <details id="sessions" hidden>
+      <summary>受控标签页 <span id="count"></span></summary>
       <ul id="sessionList"></ul>
     </details>
-    <details>
-      <summary>浏览器实例</summary>
-      <code id="instance"></code>
-      <p class="muted">每个 profile 使用独立实例。释放标签页会解除调试和分组，不会关闭网页。</p>
+    <details id="settings" hidden>
+      <summary>手动配对</summary>
+      <button id="auto" class="secondary" type="button" hidden>切换到自动配对</button>
+      <form id="pairForm">
+        <label for="token">配对信息</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" aria-describedby="pairHint">
+        <p id="pairHint"></p>
+        <details id="advanced">
+          <summary>高级设置</summary>
+          <label for="port">本地服务端口</label>
+          <input id="port" type="number" min="1024" max="65535" required>
+          <p id="identity">浏览器实例 <code id="instance"></code></p>
+        </details>
+        <button id="connect" type="submit">连接</button>
+      </form>
     </details>
+    <button id="action" type="button" hidden></button>
+    <div id="message" role="alert"></div>
   </main>
   <script type="module" src="popup.js"></script>
 </body>

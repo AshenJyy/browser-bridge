@@ -4,11 +4,24 @@ export class BridgeError extends Error {
 export const fail = (code, message) => { throw new BridgeError(code, message); };
 export function validateConfig(value = {}) {
   const port = Number(value.port ?? 9224);
-  if (!Number.isInteger(port) || port < 1024 || port > 65535) fail('INVALID_ARGUMENT', 'Port must be between 1024 and 65535.');
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) fail('INVALID_ARGUMENT', '端口必须是 1024 至 65535 之间的整数。');
   const token = String(value.token ?? '').trim();
-  if (token && (token.length < 24 || token.length > 512 || /\s/.test(token))) fail('INVALID_ARGUMENT', 'Paste the complete Browser Bridge pairing token.');
+  if (token && (token.length < 24 || token.length > 512 || /\s/.test(token))) fail('INVALID_ARGUMENT', '请粘贴完整的配对令牌，令牌中不能包含空格。');
   return { port, token, enabled: value.enabled !== false };
 }
+// Accept the CLI's complete pair output. Never forward an arbitrary endpoint.
+export function pairingInput(value, port) {
+  const input = value.trim();
+  if (!input.startsWith('{')) return validateConfig({ port, token: input });
+  let data;
+  try { data = JSON.parse(input); } catch { fail('INVALID_ARGUMENT', '请复制完整的配对信息，或只粘贴令牌。'); }
+  const match = /^ws:\/\/127\.0\.0\.1:(\d+)\/extension$/.exec(data.endpoint);
+  if (!match || typeof data.token !== 'string' || !data.token.trim()) {
+    fail('INVALID_ARGUMENT', '请使用本机 Browser Bridge 输出的配对信息。');
+  }
+  return validateConfig({ port: match[1], token: data.token });
+}
+
 export function allowedURL(value) {
   let url;
   try { url = new URL(value); } catch { fail('INVALID_ARGUMENT', 'A complete http(s) URL or about:blank is required.'); }

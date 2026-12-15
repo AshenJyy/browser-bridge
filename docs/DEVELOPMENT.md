@@ -42,15 +42,16 @@ py scripts/package_release.py --output work/releases
 
 | 文件 | 用途 |
 | --- | --- |
+| `browser-bridge-extension-<版本>.zip` | 独立扩展，解压后的根目录含 manifest.json |
 | `dsh-browser-bridge-<版本>.tgz` | DSH 官方 npm bundle 格式，包含源码入口、运行文件、扩展和文档 |
 | `browser-bridge-antigravity-<版本>.zip` | Antigravity App 插件，包含独立运行文件、扩展和安装脚本 |
 
-这些构建与打包命令不会启动宿主或调用模型，也不会自动运行 `tests/`。当前 v2.0.3 发布未运行自动化测试、逐版本验证或双宿主端到端验收。
+构建与打包不会自动运行测试。执行 `node --test tests/*.test.mjs` 可运行回归测试。Windows 本机组件测试使用临时目录，不会修改注册表。
 
 ## 版本约定
 
 插件版本在 `package.json`、`core/settings.mjs` 和 `extension/manifest.json` 中保持一致。发布时同步更新下载链接、安装说明、协议示例和 [更新记录](../CHANGELOG.md)，重新构建后生成新的发布包。
 
-DSH 宿主约束 `engines.dsh` 和 `@deepseek-ai/dsh-mcp-client` 的 peer 范围统一为 `>=0.2.1-rc.3 <=0.2.1 || >=0.2.2-rc.1 <=0.2.2`。Schemastery peer 依赖允许 `~3.18.5 || ~3.19.0`。开发依赖仍固定在 0.2.1-rc.3，`pnpm-lock.yaml` 记录确定的开发依赖版本。
+从 v2.1.0 起，`engines.dsh`、`@deepseek-ai/dsh-mcp-client` 和 `@deepseek-ai/schemastery` 的 peer 版本均使用 `*`。宿主仍需提供适配器使用的接口。开发依赖由 `pnpm-lock.yaml` 锁定，不限制用户的 DSH 版本。
 
 正式安装使用 Releases 中的构建产物。直接下载源码后，需要先安装开发依赖并构建，才能使用 Antigravity 安装脚本。

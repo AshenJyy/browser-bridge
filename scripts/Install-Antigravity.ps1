@@ -49,4 +49,16 @@ Write-Host "App plugin files: $targetRoot"
 Write-Host "Shared state directory: $DataDirectory (port $Port)"
 Write-Host 'Restart Antigravity App to load its Browser Bridge tools.'
 Write-Host 'DSH uses its own native browser-bridge plugin; restart DSH after upgrading that package.'
-Write-Host "For pairing, run the installed script: $targetRoot\scripts\BrowserBridge.ps1 pair"
+& (Join-Path $targetRoot 'scripts\Register-NativeHost.ps1') -DataDirectory $DataDirectory -Port $Port
+$oldPort = $env:BROWSER_BRIDGE_PORT
+$oldDir = $env:BROWSER_BRIDGE_DATA_DIR
+try {
+    $env:BROWSER_BRIDGE_PORT = [string]$Port
+    $env:BROWSER_BRIDGE_DATA_DIR = $DataDirectory
+    & $NodePath (Join-Path $targetRoot 'runtime\cli.mjs') start
+    if ($LASTEXITCODE -ne 0) { throw 'Browser Bridge failed to start. See docs/INSTALL.zh-CN.md.' }
+} finally {
+    $env:BROWSER_BRIDGE_PORT = $oldPort
+    $env:BROWSER_BRIDGE_DATA_DIR = $oldDir
+}
+Write-Host "Load the unpacked extension from $targetRoot\extension for automatic pairing."

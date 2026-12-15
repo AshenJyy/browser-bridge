@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { BridgeClient } from '../core/client.mjs';
+import { BridgeClient, ensureDaemon } from '../core/client.mjs';
 import { VERSION } from '../core/settings.mjs';
 import { tools, callTool } from '../core/tools.mjs';
 
@@ -34,6 +34,9 @@ export function createBrowserServer(client = new BridgeClient({ client: 'antigra
 }
 
 export async function main() {
+  if (process.platform === 'win32') {
+    void ensureDaemon().catch(() => process.stderr.write('Browser Bridge startup failed. Check the local service.\n'));
+  }
   const { server, close } = createBrowserServer();
   let stopping = false;
   const shutdown = async () => { if (stopping) return; stopping = true; try { await close(); } catch { process.exitCode = 1; } };

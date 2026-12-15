@@ -4,38 +4,32 @@
 
 DSH 通过原生插件调用浏览器工具，Antigravity App 通过 MCP 调用；两端共用本地桥接服务和 Edge 扩展，可读取页面、截图、点击、输入和管理标签页。
 
-**中文** · [English](README.en.md) · [下载 v2.0.3](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.0.3) · [安装说明](docs/INSTALL.zh-CN.md) · [文档目录](docs/README.md) · [更新记录](CHANGELOG.md)
+**中文** · [English](README.en.md) · [下载 v2.1.0](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.1.0) · [安装说明](docs/INSTALL.zh-CN.md) · [文档目录](docs/README.md) · [更新记录](CHANGELOG.md)
 
 ## 下载与安装
 
 | 使用入口 | 下载 | 安装方式 |
 | --- | --- | --- |
-| DSH Desktop | [dsh-browser-bridge-2.0.3.tgz](https://github.com/AshenJyy/browser-bridge/releases/download/v2.0.3/dsh-browser-bridge-2.0.3.tgz) | 在 DSH 插件管理中添加本地包，再重启相关工作配置或服务 |
-| Antigravity App | [browser-bridge-antigravity-2.0.3.zip](https://github.com/AshenJyy/browser-bridge/releases/download/v2.0.3/browser-bridge-antigravity-2.0.3.zip) | 解压后运行 `scripts/Install-Antigravity.ps1`，再重启 App |
-| Microsoft Edge | 上述 ZIP 内的 `browser-bridge/extension/`，或源码中的 [`extension/`](extension/) | 在 `edge://extensions` 开启开发者模式，加载解压缩的扩展 |
+| DSH Desktop | [dsh-browser-bridge-2.1.0.tgz](https://github.com/AshenJyy/browser-bridge/releases/download/v2.1.0/dsh-browser-bridge-2.1.0.tgz) | 在 DSH 插件管理中添加本地包，再重启相关工作配置或服务 |
+| Antigravity App | [browser-bridge-antigravity-2.1.0.zip](https://github.com/AshenJyy/browser-bridge/releases/download/v2.1.0/browser-bridge-antigravity-2.1.0.zip) | 解压后运行 `scripts/Install-Antigravity.ps1`，再重启 App |
+| Edge / Chrome | [browser-bridge-extension-2.1.0.zip](https://github.com/AshenJyy/browser-bridge/releases/download/v2.1.0/browser-bridge-extension-2.1.0.zip) | 解压后，在扩展管理页开启开发者模式，加载含 manifest.json 的目录 |
 
-仅使用 DSH 时，也可以从 ZIP 中提取 Edge 扩展，无需安装 Antigravity App 插件。
+仅使用 DSH 时，下载 DSH 插件和独立浏览器扩展即可。
 
-完成插件和扩展安装后，在解压后的 `browser-bridge` 目录中执行：
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\BrowserBridge.ps1 pair
-```
-
-将输出的令牌和端口填入 Edge 扩展弹窗。正常只需配对一次；后续调用会按需启动桥接服务。完整步骤、自定义配置和配对故障处理见 [安装说明](docs/INSTALL.zh-CN.md)。
+**Windows 自动配对（v2.1.0 起）** 在 DSH 中加载新版插件或运行新版 Antigravity 安装器，然后加载同版扩展。弹窗显示“已连接”即可使用，无需复制令牌或填写端口。升级、自定义配置和故障处理见 [安装说明](docs/INSTALL.zh-CN.md)。
 
 ## 版本要求
 
 | 组件 | 要求 |
 | --- | --- |
-| DSH Desktop | 0.2.1：rc.3 起至正式版；0.2.2：rc.1 起至正式版，允许后续 rc，无需逐个登记 |
+| DSH Desktop | v2.1.0 起不限制宿主版本，需提供兼容的插件和工具接口。已发布的 v2.0.3 仍有版本限制 |
 | Node.js | 22+；Windows 脚本优先使用 DSH 自带运行时 |
 | Microsoft Edge | 125+，使用已加载 Browser Bridge 扩展的浏览器配置 |
 | Antigravity | 支持插件的 Antigravity App |
 
 发布 ZIP 自带 JavaScript 运行文件，使用时无需安装 Python 或 npm 依赖。DSH 直接注册原生工具，无需 agy 或外部子代理。
 
-**发布状态：** v2.0.3 已构建和打包，未运行自动化测试、逐版本验证或双宿主端到端验收。声明的版本范围不等于每个版本都已经验证。
+**验证情况**　17 项自动化测试通过。已在独立 Edge 配置中验证自动配对、暂停恢复和令牌轮换，尚未完成 Chrome 及双宿主端到端验证。
 
 ## 可以做什么
 

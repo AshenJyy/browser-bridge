@@ -1,4 +1,4 @@
-"""Create npm-compatible DSH tarball and self-contained Antigravity ZIP.
+"""Create the DSH tarball, Antigravity ZIP and standalone browser extension.
 
 Run `node scripts/build.mjs` first. No tests or installed-app changes are run.
 """
@@ -43,12 +43,17 @@ def main():
                 archive.addfile(info, stream)
 
     plugin_files = files(["plugin.json", "mcp_config.json", "runtime", "extension", "skills", "docs",
-                          "scripts/BrowserBridge.ps1", "scripts/Install-Antigravity.ps1", "scripts/Repair-Pairing.ps1", "README.md", "README.en.md", "CHANGELOG.md", "LICENSE",
+                          "scripts/NativeHost.cs", "scripts/Register-NativeHost.ps1", "scripts/BrowserBridge.ps1", "scripts/Install-Antigravity.ps1", "scripts/Repair-Pairing.ps1", "README.md", "README.en.md", "CHANGELOG.md", "LICENSE",
                           "start_server.bat", "start_silent.vbs"])
     zipped = destination / f"browser-bridge-antigravity-{version}.zip"
     with zipfile.ZipFile(zipped, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for rel in plugin_files:
             archive.write(root / rel, "browser-bridge/" + rel.as_posix())
+    extension = destination / f"browser-bridge-extension-{version}.zip"
+    with zipfile.ZipFile(extension, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for rel in files(["extension"]):
+            archive.write(root / rel, rel.relative_to("extension").as_posix())
+    print(extension)
     print(tgz)
     print(zipped)
 

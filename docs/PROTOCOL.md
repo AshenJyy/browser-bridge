@@ -4,6 +4,10 @@
 
 All control stays on `127.0.0.1:9224` (configurable through `BROWSER_BRIDGE_PORT`). HTTP requires `Authorization: Bearer <token>` except a minimal `GET /health`. Windows state defaults to `%USERPROFILE%\.browser-bridge`, outside packaged-app AppData redirection; macOS/Linux use their platform user-local state directories. `BROWSER_BRIDGE_DATA_DIR` overrides it. DSH also exposes `port` and `dataDir` in its native plugin configuration. Both hosts must use the same state and port. The Windows default imports a valid legacy `%LOCALAPPDATA%\BrowserBridge\token` only when creating the new token file. Persist the token using exclusive creation and never log it. HTTP requests with an Origin header are rejected; the extension uses WebSocket.
 
+## Windows automatic pairing
+
+The extension requests `{"type":"pair"}` from `com.ashenjyy.browser_bridge` using Native Messaging. The per-user host accepts only the configured extension origin and reads the registered local directory and port. It returns one length-prefixed JSON message. The extension retains automatic credentials in memory and uses the existing authenticated loopback WebSocket handshake. There is no HTTP pairing endpoint. Manual fallback uses extension local storage.
+
 ## Host API
 
 `POST /v1/call` receives `{sessionId, client, action, args}`. Client is `dsh`, `antigravity`, or `cli`. A host creates its own opaque sessionId; it is not a model-supplied argument. Responses are `{ok:true,result}` or `{ok:false,error:{code,message,details?}}`. `GET /v1/status` is authenticated. Do not automatically replay mutating calls after timeout or reconnect.
@@ -18,7 +22,7 @@ Common tab args: `{tab, ...}`. Targets use `{ref}` from a snapshot, or `{selecto
 
 ## Extension transport
 
-Connect `ws://127.0.0.1:9224/extension`. Browser Origin must be `chrome-extension://<id>`; non-browser test clients may omit Origin. First message within 5s: `{type:'hello',protocol:2,token,instanceId,browser:'Microsoft Edge',version:'2.0.3'}`. The persistent instanceId is a UUID stored in extension local storage. Reply `{type:'welcome',protocol:2,daemonId}` or close. daemonId is unique per daemon run; a changed value invalidates extension ownership mirrors. A newer authenticated connection replaces only the same instanceId. Old pending commands fail; replies must belong to their originating socket.
+Connect `ws://127.0.0.1:9224/extension`. Browser Origin must be `chrome-extension://<id>`; non-browser test clients may omit Origin. First message within 5s: `{type:'hello',protocol:2,token,instanceId,browser:'Microsoft Edge',version:'2.1.0'}`. The persistent instanceId is a UUID stored in extension local storage. Reply `{type:'welcome',protocol:2,daemonId}` or close. daemonId is unique per daemon run; a changed value invalidates extension ownership mirrors. A newer authenticated connection replaces only the same instanceId. Old pending commands fail; replies must belong to their originating socket.
 
 Daemon sends `{type:'command',id,action,tabId?,args,session:{id,client,label?}}`. Extension replies `{type:'result',id,ok:true,result}` or `{type:'result',id,ok:false,error:{code,message}}`. Daemon can send `{type:'cancel',id}`. Ping/pong JSON messages keep the MV3 service worker alive. Extension serializes tab actions and honors cancellation during waits; daemon also serializes operations and checks ownership when executing the queue.
 

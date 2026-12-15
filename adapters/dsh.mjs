@@ -2,7 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import z from '@deepseek-ai/schemastery';
 import { createMcpToolDefinition } from '@deepseek-ai/dsh-mcp-client';
-import { BridgeClient } from '../core/client.mjs';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { join } from 'node:path';
+import { BridgeClient, getSettings, readToken, ensureDaemon } from '../core/client.mjs';
 import { tools, callTool } from '../core/tools.mjs';
 import { DshSessions } from './dsh-sessions.mjs';
 
@@ -29,7 +32,23 @@ function registerSkill(ctx) {
   }));
 }
 
+async function setupWindows(config) {
+  const settings = getSettings(config);
+  await readToken(settings);
+  const script = fileURLToPath(new URL('../scripts/Register-NativeHost.ps1', import.meta.url));
+  const shell = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  await promisify(execFile)(shell, [
+    '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script,
+    '-DataDirectory', settings.dataDir, '-Port', String(settings.port),
+  ], { windowsHide: true, timeout: 30000 });
+  if (config.autoStart !== false) await ensureDaemon(settings);
+}
+
 export function apply(ctx, config = {}) {
+  if (process.platform === 'win32') {
+    void setupWindows(config).catch(error => ctx.logger?.warn(
+      `Browser Bridge automatic setup failed (${error.code || 'unknown'}). See docs/INSTALL.zh-CN.md.`));
+  }
   const sessions = new DshSessions(options => new BridgeClient({
     ...options, autoStart: config.autoStart !== false,
     settings: { port: config.port, dataDir: config.dataDir },

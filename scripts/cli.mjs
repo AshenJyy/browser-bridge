@@ -6,6 +6,7 @@ import { VERSION } from '../core/settings.mjs';
 
 const help = `Browser Bridge ${VERSION} — Edge / DSH Desktop / Antigravity App
 
+  browser-bridge start                          Start the local service without printing credentials
   browser-bridge status                         Start/check the shared daemon
   browser-bridge pair                           Show the local pairing token
   browser-bridge tabs                           List instances, handles and owners
@@ -49,6 +50,10 @@ export function parseArgs(argv) {
 async function main() {
   const { positional: p, options: o } = parseArgs(process.argv.slice(2));
   if (o.help || !p.length || p[0] === 'help') return process.stdout.write(help);
+  if (p[0] === 'start') {
+    await ensureDaemon();
+    return;
+  }
   if (p[0] === 'pair') {
     const settings = await ensureDaemon(getSettings());
     const token = await readToken(settings);

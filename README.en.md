@@ -4,34 +4,28 @@ Control your existing, signed-in **Microsoft Edge** tabs from **DeepSeek Harness
 
 DSH registers native browser tools; Antigravity App connects through MCP. Both use the same local bridge and Edge extension for page reading, screenshots, browser actions, and tab management.
 
-[中文](README.md) · **English** · [Download v2.0.3](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.0.3) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
+[中文](README.md) · **English** · [Download v2.1.0](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.1.0) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md)
 
 ## Download and install
 
 | Host | Package | Installation |
 | --- | --- | --- |
-| DSH Desktop | [dsh-browser-bridge-2.0.3.tgz](https://github.com/AshenJyy/browser-bridge/releases/download/v2.0.3/dsh-browser-bridge-2.0.3.tgz) | Add the local package in DSH plugin management, then restart the relevant profile or service |
-| Antigravity App | [browser-bridge-antigravity-2.0.3.zip](https://github.com/AshenJyy/browser-bridge/releases/download/v2.0.3/browser-bridge-antigravity-2.0.3.zip) | Extract, run `scripts/Install-Antigravity.ps1`, and restart the app |
-| Microsoft Edge | `browser-bridge/extension/` from the ZIP, or [`extension/`](extension/) from this repository | Enable developer mode at `edge://extensions` and load the unpacked extension |
+| DSH Desktop | [dsh-browser-bridge-2.1.0.tgz](https://github.com/AshenJyy/browser-bridge/releases/download/v2.1.0/dsh-browser-bridge-2.1.0.tgz) | Add the local package in DSH plugin management, then restart the relevant profile or service |
+| Antigravity App | [browser-bridge-antigravity-2.1.0.zip](https://github.com/AshenJyy/browser-bridge/releases/download/v2.1.0/browser-bridge-antigravity-2.1.0.zip) | Extract, run `scripts/Install-Antigravity.ps1`, and restart the app |
+| Edge / Chrome | [browser-bridge-extension-2.1.0.zip](https://github.com/AshenJyy/browser-bridge/releases/download/v2.1.0/browser-bridge-extension-2.1.0.zip) | Extract and load the unpacked folder in developer mode |
 
-DSH-only users can extract the Edge extension from the ZIP without installing the Antigravity App plugin. After installing the host plugin and extension, run this command from the extracted `browser-bridge` directory:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\BrowserBridge.ps1 pair
-```
-
-Enter the returned token and port in the extension popup. Pairing normally persists across restarts, and tool calls start the bridge on demand. See the [full installation guide in Chinese](docs/INSTALL.zh-CN.md) for configuration and pairing recovery.
+**Automatic pairing on Windows (v2.1.0 and later)** Load the updated DSH plugin or run the Antigravity installer, then load the matching unpacked extension. No token or port entry is required. DSH users can use the standalone extension without installing Antigravity. See the [installation guide in Chinese](docs/INSTALL.zh-CN.md).
 
 ## Requirements
 
-- **DSH:** `>=0.2.1-rc.3 <=0.2.1 || >=0.2.2-rc.1 <=0.2.2`. This admits subsequent release candidates and the stable release in both version families without listing each version.
+- **DSH:** Starting with v2.1.0, any host version with compatible plugin and tool APIs can load the bundle. The v2.0.3 download still has version restrictions.
 - **Node.js:** 22+. Windows scripts prefer the runtime bundled with DSH.
 - **Edge:** 125+, with the extension loaded in the browser profile you want to control.
 - **Antigravity:** the App with plugin support.
 
 The release ZIP includes bundled JavaScript runtime files. Using it does not require Python or installing npm dependencies. DSH uses native tools directly, without agy or an external subagent.
 
-**Release status:** v2.0.3 has been built and packaged. Automated tests, cross-version verification, and end-to-end host acceptance have not been run.
+**Verification**  All 17 automated tests passed. Automatic pairing, pause and resume, and token rotation were verified in an isolated Edge profile. Chrome and full host integration remain unverified.
 
 ## Browser tools
 

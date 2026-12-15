@@ -2,17 +2,17 @@
 
 [返回首页](../README.md) · [文档目录](README.md) · [更新记录](../CHANGELOG.md)
 
-本版用于 **DeepSeek Harness Desktop 和 Antigravity App**。DSH 宿主与 `@deepseek-ai/dsh-mcp-client` peer 依赖均声明 `>=0.2.1-rc.3 <=0.2.1 || >=0.2.2-rc.1 <=0.2.2`，允许 0.2.1（rc.3 起）和 0.2.2（rc.1 起）至各自正式版，无需逐个登记 rc 版本；不包含 0.2.3 及更高版本。两端独立调用浏览器工具，通过同一扩展操作日常 Edge 的标签页和登录状态。v2.0.3 已实现并打包，未运行测试、逐版本验证或双宿主端到端验收。
+本版用于 **DeepSeek Harness Desktop 和 Antigravity App**。两端独立调用浏览器工具，通过同一扩展操作日常 Edge 的标签页和登录状态。
 
 ## 1. 安装 DSH 插件
 
-从 [v2.0.3 发布页](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.0.3) 下载 `dsh-browser-bridge-2.0.3.tgz`，在 DSH Desktop 的插件管理界面中添加本地包，然后重启相关工作配置/服务。该包使用官方 npm bundle 格式：`package.json` 的 `dsh.bundle.patch`、`cordis.patch.yml`、原生工具入口和 `engines.dsh` 版本约束。安装包通过 GitHub Releases 分发，尚未发布到 npm。
+在 DSH Desktop 的插件管理中添加本地包 `dsh-browser-bridge-2.1.0.tgz`，再重启工作配置或服务。v2.1.0 起不限制 DSH 宿主和相关 peer 依赖的版本，实际兼容性取决于宿主提供的接口。旧版 [v2.0.3 安装包](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.0.3) 仍有版本限制。
 
 DSH 当前对话直接获得 `browser_*` 工具；截图通过 DSH 官方附件接口作为图像返回。所选模型本身需要支持图像。无需安装或调用其他应用的子代理。DSH 会从其运行时提供 `@deepseek-ai/dsh-mcp-client` 等 peer 依赖。
 
 ## 2. 安装 Antigravity App 插件
 
-解压 `browser-bridge-antigravity-2.0.3.zip`。在解压出的 `browser-bridge` 目录中执行：
+解压对应版本的安装包（例如 `browser-bridge-antigravity-2.1.0.zip`）。在解压出的 `browser-bridge` 目录中执行：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Antigravity.ps1
@@ -28,31 +28,27 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Install-Antigravit
 
 若 App 的插件自动发现受版本或配置限制，可在 App 的 MCP 设置中添加本地服务：command 使用 Node 可执行文件的绝对路径，args 使用安装目录下 `runtime\mcp.mjs` 的绝对路径；不要把 `${PLUGIN_ROOT}` 原样写入普通全局 MCP 配置，该变量仅在插件上下文展开。避免同一宿主同时启用重复 MCP 服务。
 
-## 3. 在日常 Edge 中加载扩展并配对
+## 3. 加载扩展，自动配对
 
-1. 关闭旧版 Browser Bridge 的后台服务，停用旧扩展，以免占用 9224 端口。
-2. 打开 `edge://extensions`，启用开发者模式，选择“加载解压缩的扩展”，选中安装目录或解压目录的 `extension` 文件夹。升级同一路径的现有扩展时点击“重新加载”。
-3. 在插件目录执行：
+1. Windows 上先加载 v2.1.0 或更高版本的 DSH 插件，或运行同版 Antigravity 安装脚本。任选其一。注册使用当前用户的 Edge 和 Chrome 设置，首次运行通过系统 .NET Framework 4 编译本机组件，无需管理员权限。
+2. 从旧版升级时先停用旧扩展，避免重复连接。新版有固定 ID 和 `nativeMessaging` 权限，请重新加载新版目录。打开 `edge://extensions` 或 `chrome://extensions`，启用开发者模式，选择“加载已解压的扩展程序”，选中含 `manifest.json` 的扩展目录。
+3. 扩展会自动连接。已连接时可以暂停并释放所有受控标签页，网页保持打开。暂停状态会保留，点“恢复连接”后才会重新连接。
 
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\BrowserBridge.ps1 pair
-   ```
+两端默认共用 `%USERPROFILE%\.browser-bridge` 和 `127.0.0.1:9224`。每个浏览器配置有独立的实例 ID。自动模式在重连时从本机组件获取端口和令牌，令牌不写入扩展的本地存储。两个宿主请使用同一状态目录和端口，最后一次注册决定自动配对的目标。关闭 DSH 的 `autoStart` 后需要自行启动服务。
 
-4. 将输出的 token 和连接端口填入 Edge 扩展弹窗并连接。配对 token 只在本机使用，勿发到聊天或网页。
+### 排查与卸载
 
-两端默认共用 `%USERPROFILE%\.browser-bridge` 的服务状态和 token，以及 `127.0.0.1:9224`。此目录避开 Windows 打包应用的 AppData 路径重定向。首次工具调用会隐藏启动后台服务，不需要常驻终端。多个 Edge 配置各自加载扩展、使用同一 token；实例 ID 会独立保存。
-
-从 2.0.0 升级时，先升级 DSH 插件并重跑 App 安装器，再执行下面的配对修复。新默认目录没有令牌时会迁移当前环境可见的 `%LOCALAPPDATA%\BrowserBridge\token`，旧文件保留；新令牌已存在时不会覆盖。若过去不同环境生成过不同令牌，以新统一目录为准，将其在扩展中更新一次即可。
-
-正常只需配对一次。重启电脑、Edge 或宿主后会使用已保存的令牌重连；清除扩展数据、更换浏览器配置或更换服务端令牌后才需要重新配对。
+- 显示“等待自动配对”时，确认新版宿主插件已加载。重新打开弹窗可立即重试。请检查是否有组织策略禁止本机通信或本地编译。仅安装扩展无法注册本机组件。
+- 无法使用本机通信时，可在插件目录执行 `.\scripts\BrowserBridge.ps1 pair`，在“手动配对”里粘贴整段 JSON。此模式会在浏览器配置中保存令牌，切换回自动配对后清除手动令牌。请勿分享命令输出。
+- 卸载时先在 DSH 和 Antigravity 中停用插件，再从插件目录运行 `.\scripts\Register-NativeHost.ps1 -Uninstall` 取消当前用户的注册，最后移除浏览器扩展。该命令保留本地文件和服务状态。
 
 如果令牌文件缺失后出现 `BRIDGE_PORT_IN_USE` 或 `BRIDGE_AUTH_MISMATCH`，运行一次配对修复：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Repair-Pairing.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Repair-Pairing.ps1 -HideToken
 ```
 
-它保留现有令牌，只停止入口路径明确属于本项目、App 安装目录或 DSH desktop 配置中本插件的旧桥接进程，再启动新版并显示令牌。遇到无关进程占用端口时会报错并退出。此操作会中断现有 Browser Bridge 会话；更新后重启 DSH 和 Antigravity App。自定义状态目录或端口时，先设置相同的 `BROWSER_BRIDGE_DATA_DIR` 和 `BROWSER_BRIDGE_PORT` 环境变量再执行配对命令。
+它保留现有令牌，只停止入口路径明确属于本项目、App 安装目录或 DSH desktop 配置中本插件的旧桥接进程，再启动新版并隐藏令牌。遇到无关进程占用端口时会报错并退出。此操作会中断现有 Browser Bridge 会话；更新后重启 DSH 和 Antigravity App。自定义状态目录或端口时，先设置相同的 `BROWSER_BRIDGE_DATA_DIR` 和 `BROWSER_BRIDGE_PORT` 环境变量再执行配对命令。
 
 ## 使用
 
@@ -73,7 +69,7 @@ DSH 按 Agent/Session 分开归属，Antigravity 按 MCP 进程分开归属；�
 
 ## 范围与限制
 
-- 读网页、快照、真实标签截图、点击/悬停/输入/键盘/滚动/下拉选择、导航、等待、文件输入上传、发起下载和 JavaScript 对话框均已实现，v2.0.3 尚未运行功能测试。
+- 读网页、快照、真实标签截图、点击/悬停/输入/键盘/滚动/下拉选择、导航、等待、文件输入上传、发起下载和 JavaScript 对话框均已实现。
 - Edge 内部页、扩展商店保护页及浏览器原生 UI 受 Chromium 限制；本工具不是整个 Windows 桌面的操控工具。
 - 扩展要求 Edge 125+。快照一次读取一个 frame，返回 frame 列表后可明确选择；支持开放 Shadow DOM，封闭 Shadow DOM 不在当前范围。无法可靠换算坐标的变换 iframe 会返回错误。
 - 高级 evaluate 若直接触发同步 JavaScript 对话框，可能阻塞求值；此类场景优先正常点击后调用 dialog。

@@ -1,5 +1,13 @@
 # 更新记录
 
+## [2.1.0](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.1.0)
+
+- Windows 上加载 DSH 插件或安装 Antigravity 插件时注册 Edge、Chrome 本机通信组件。扩展自动配对，令牌失效后重新同步。
+- 已连接时只显示状态、受控标签页和暂停操作。后台推送状态，重复保存相同配置保留当前会话。
+- 取消 DSH 宿主及其提供的 MCP 客户端、Schemastery 的版本范围限制。
+- 压缩独立运行文件，扩展握手版本改为读取清单。
+- 扩展新增 nativeMessaging 权限及固定 ID。升级时停用旧版并加载新目录。
+
 ## [2.0.3](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.0.3)
 
 - 适配 DSH Desktop 0.2.2-rc.1，版本范围覆盖 0.2.1（rc.3 起）和 0.2.2（rc.1 起）至各自正式版。

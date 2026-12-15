@@ -12,7 +12,7 @@ const result = await build({
   bundle: true, platform: 'node', target: 'node22', format: 'esm',
   banner: { js: "import { createRequire as __bridgeCreateRequire } from 'node:module'; const require = __bridgeCreateRequire(import.meta.url);" },
   external: ['bufferutil', 'utf-8-validate'],
-  sourcemap: false, legalComments: 'linked',
+  minify: true, sourcemap: false, legalComments: 'linked',
   logLevel: 'info', metafile: true
 });
 
