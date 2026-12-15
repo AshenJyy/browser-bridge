@@ -2,6 +2,8 @@
 
 让 **DeepSeek Harness Desktop 和 Antigravity App** 直接操作日常使用、已经登录的 **Microsoft Edge**。
 
+v2.1.0之后不再为antigravity更新了，因为我不用了
+
 DSH 通过原生插件调用浏览器工具，Antigravity App 通过 MCP 调用；两端共用本地桥接服务和 Edge 扩展，可读取页面、截图、点击、输入和管理标签页。
 
 **中文** · [English](README.en.md) · [下载 v2.1.0](https://github.com/AshenJyy/browser-bridge/releases/tag/v2.1.0) · [安装说明](docs/INSTALL.zh-CN.md) · [文档目录](docs/README.md) · [更新记录](CHANGELOG.md)
