@@ -3,7 +3,7 @@
   "version": "2.1.0",
   "description": "Native Edge browser tools for DeepSeek Harness Desktop and Antigravity App",
   "type": "module",
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "main": "adapters/dsh.mjs",
   "exports": { ".": "./adapters/dsh.mjs", "./package.json": "./package.json", "./cordis.patch.yml": "./cordis.patch.yml" },
   "bin": { "browser-bridge": "scripts/cli.mjs" },

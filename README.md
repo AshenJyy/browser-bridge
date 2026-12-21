@@ -68,4 +68,4 @@ flowchart LR
 | [更新记录](CHANGELOG.md) | 各版本的变更 |
 | [Issues](https://github.com/AshenJyy/browser-bridge/issues) | 问题反馈与功能建议 |
 
-本项目由原 Antigravity Browser Bridge 重构，采用 [Apache-2.0](LICENSE) 许可，是面向 DSH 与 Antigravity App 的社区插件。
+本项目由原 Antigravity Browser Bridge 重构，原创部分采用 [MIT-NC](LICENSE) 许可，已有上游内容保留 Apache-2.0 许可，是面向 DSH 与 Antigravity App 的社区插件。

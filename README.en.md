@@ -42,4 +42,4 @@ The bridge listens on `127.0.0.1:9224` by default. Windows state and the pairing
 - [Legacy entry points](docs/LEGACY.md): Python wrappers and optional Windows launchers; in Chinese.
 - [Issues](https://github.com/AshenJyy/browser-bridge/issues): bug reports and feature requests.
 
-Browser Bridge evolved from Antigravity Browser Bridge. It is a community plugin, licensed under [Apache-2.0](LICENSE).
+Browser Bridge evolved from Antigravity Browser Bridge. It is a community plugin, with original contributions under [MIT-NC](LICENSE) and upstream material under Apache-2.0.
